@@ -67,6 +67,7 @@ ValidYML is a VS Code extension that validates Kubernetes manifests, Docker Comp
 | SBX006 | Secret `snapshot` combined with `refresh` or `noVerify` | Error |
 | SBX007 | `name` shorter than 2 characters, or not matching sbx's name pattern (letters, digits, `.`, `-`; no underscores; each dot-separated part starts and ends alphanumeric) | Error |
 | SBX008 | `additionalWorkspaces` without a `workspace` (Info in override files and user defaults, where another layer may set it) | Error / Info |
+| SBX009 | Unknown top-level field (typo such as `envv:`), with a "did you mean" suggestion | Error |
 | SBX010 | Real-looking tokens in `env` or `secrets.value`; literal secret values in committed files | Error / Warning |
 | SBX011 | `sandboxOptions.writableEnvFiles: true` (Error when the file also runs host commands) | Warning / Error |
 | SBX012 | Blocks that run on your machine: `lifecycle`, `secrets.command`, MCP `command` servers | Info |

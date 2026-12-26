@@ -34,6 +34,12 @@ const CLOUD_UNSUPPORTED_OPTIONS = [
     'template', 'profile', 'pullPolicy', 'skills', 'display', 'fuse', 'gpu', 'usb', 'writableEnvFiles'
 ];
 
+const TOP_LEVEL_FIELDS = [
+    'schemaVersion', 'name', 'agent', 'entrypoint', 'cmd', 'args', 'kits', 'workspace',
+    'additionalWorkspaces', 'mounts', 'env', 'sandboxOptions', 'secrets', 'bindings',
+    'registries', 'mcp', 'ports', 'lifecycle'
+];
+
 const LIFECYCLE_PHASES = ['initialize', 'postCreate', 'preRemove'];
 const SANDBOX_NAME = /^[A-Za-z0-9][A-Za-z0-9.-]+$/;
 const SANDBOX_NAME_PART = /^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$/;
@@ -105,6 +111,7 @@ export function validateSbxEnv(
         push(issues, doc, ['agent'], 'SBX002', "'agent' must be a non-empty string", 'error');
     }
 
+    checkUnknownFields(doc, issues);
     checkName(doc, config, issues);
     checkAdditionalWorkspaces(doc, config, issues, partial);
 
@@ -120,6 +127,52 @@ export function validateSbxEnv(
     if (options.role === 'user-defaults') {
         checkUserDefaults(doc, config, issues);
     }
+}
+
+// SBX009 — unknown top-level field. sbx rejects these ("unknown field").
+function checkUnknownFields(doc: yaml.Document.Parsed, issues: ValidationIssue[]): void {
+    if (!yaml.isMap(doc.contents)) {
+        return;
+    }
+    for (const pair of doc.contents.items) {
+        const key = yaml.isScalar(pair.key) ? pair.key : undefined;
+        if (!key || typeof key.value !== 'string' || TOP_LEVEL_FIELDS.includes(key.value) || !key.range) {
+            continue;
+        }
+        const suggestion = closestField(key.value);
+        issues.push({
+            message: `[SBX009] Unknown field '${key.value}' — sbx rejects it` +
+                (suggestion ? `. Did you mean '${suggestion}'?` : ''),
+            severity: 'error',
+            position: { start: key.range[0], end: key.range[1] }
+        });
+    }
+}
+
+function closestField(name: string): string | undefined {
+    const lower = name.toLowerCase();
+    let best: string | undefined;
+    let bestDistance = 3;
+    for (const field of TOP_LEVEL_FIELDS) {
+        const d = editDistance(lower, field.toLowerCase());
+        if (d < bestDistance) {
+            best = field;
+            bestDistance = d;
+        }
+    }
+    return best;
+}
+
+function editDistance(a: string, b: string): number {
+    let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+        const row = [i];
+        for (let j = 1; j <= b.length; j++) {
+            row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        }
+        prev = row;
+    }
+    return prev[b.length];
 }
 
 // SBX007 — sandbox name. sbx treats an empty or null name as unset, and skips

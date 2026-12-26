@@ -6,7 +6,7 @@ All notable changes to the "validyml" extension are documented in this file.
 
 ### Added
 - **Docker Sandboxes (SBX) env file support** for `sbxenv.yaml`, `.sbxenv.yaml`, `*.sbxenv.yaml` overrides and `~/.sbxenv.yaml` user defaults, detected by name or by shape (`schemaVersion` + `agent`):
-  - Structure rules SBX001–SBX008: `schemaVersion` "1", `agent`, secret sources, MCP server shape, `args` definitions, `snapshot` conflicts, sandbox `name` format, `additionalWorkspaces` without `workspace`
+  - Structure rules SBX001–SBX009 (SBX009 flags unknown top-level fields): `schemaVersion` "1", `agent`, secret sources, MCP server shape, `args` definitions, `snapshot` conflicts, sandbox `name` format, `additionalWorkspaces` without `workspace`
   - Security rules SBX010–SBX012: tokens in `env` and `secrets.value`, `writableEnvFiles` (escalated when the file runs host commands), and every block that runs on the host
   - Reproducibility rules SBX020–SBX021: unpinned kits, shell-style `${VAR}` (Info until confirmed on a real install) and unsupported `${{ }}` expressions
   - SBX030 cloud-target rules and SBX031 user-defaults restrictions
