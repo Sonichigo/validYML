@@ -433,6 +433,28 @@ function validateKubernetes(
                 );
             }
 
+            if (securityContext?.runAsUser === 0) {
+                issues.push(
+                    createIssue(
+                        doc,
+                        [...containerPath, 'securityContext', 'runAsUser'],
+                        `${label} runs as root (runAsUser: 0) — set a non-zero runAsUser`,
+                        'warning'
+                    )
+                );
+            }
+
+            if (securityContext?.allowPrivilegeEscalation === true) {
+                issues.push(
+                    createIssue(
+                        doc,
+                        [...containerPath, 'securityContext', 'allowPrivilegeEscalation'],
+                        `${label} allows privilege escalation — set allowPrivilegeEscalation: false`,
+                        'warning'
+                    )
+                );
+            }
+
             if (
                 containersKey === 'containers' &&
                 ROLLOUT_KINDS.has(kind) &&
