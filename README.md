@@ -1,7 +1,7 @@
 # ValidYML VSCode Extension
 
 ## Overview
-ValidYML is a VS Code extension that validates Kubernetes manifests, Docker Compose files, and MCP (Model Context Protocol) client configs as you edit them, and can clean up Kubernetes YAML in one command.
+ValidYML is a VS Code extension that validates Kubernetes manifests, Docker Compose files, MCP (Model Context Protocol) client configs, and Docker Sandboxes env files (`sbxenv.yaml`) as you edit them, and can clean up Kubernetes YAML in one command.
 
 ## Features
 
@@ -40,6 +40,37 @@ ValidYML is a VS Code extension that validates Kubernetes manifests, Docker Comp
 - Removes common defaults: `namespace: default`, `protocol: TCP` on Service ports, `imagePullPolicy: IfNotPresent`, and default termination message settings
 - Reformats consistently
 
+### 5. Docker Sandboxes (SBX) Env File Validation
+
+[Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) runs AI coding agents in isolated environments, and `sbx env` builds a sandbox from an `sbxenv.yaml` file. That file can run commands on your machine, so validYML checks it like any other config:
+
+- Files: `sbxenv.yaml`, `.sbxenv.yaml`, `*.sbxenv.yaml` overrides (such as `local.sbxenv.yaml`), and optionally `~/.sbxenv.yaml` user defaults. Renamed files are recognized by shape (`schemaVersion` + `agent`).
+- Rules run only for `schemaVersion: "1"`, because Docker marks the format as experimental.
+
+| Rule | Checks | Severity |
+| --- | --- | --- |
+| SBX001 | `schemaVersion` missing, numeric, or not `"1"` | Error |
+| SBX002 | `agent` missing | Error (Info in override files) |
+| SBX003 | A secret must set exactly one of `value`, `ref`, `command` | Error |
+| SBX004 | MCP servers: `name`, exactly one of `url`/`command`, unpinned `npx`/`uvx` packages, plain `http://` | Error / Warning |
+| SBX005 | `args`: valid names, exactly one of `default`/`required: true`, no `enum` with `pattern` | Error |
+| SBX006 | Secret `snapshot` combined with `refresh` or `noVerify` | Error |
+| SBX010 | Real-looking tokens in `env` or `secrets.value`; literal secret values in committed files | Error / Warning |
+| SBX011 | `sandboxOptions.writableEnvFiles: true` (Error when the file also runs host commands) | Warning / Error |
+| SBX012 | Blocks that run on your machine: `lifecycle`, `secrets.command`, MCP `command` servers | Info |
+| SBX020 | Kits not pinned to a version tag or digest | Warning |
+| SBX021 | Shell-style `${VAR}` (not expanded by sbx) and unsupported `${{ }}` expressions | Info / Warning |
+| SBX030 | Fields Docker rejects for cloud sandboxes (see `validyml.sbx.target`) | Error / Warning |
+| SBX031 | `~/.sbxenv.yaml` setting `name` or a workspace outside `${{ env.projectDir }}` | Error |
+
+**SBX Environments view** (Explorer sidebar, shown when the workspace has env files):
+- One entry per env file with its sandbox name, role, agent and findings; click a finding to jump to it.
+- **Show Merged Environment**: layers the files using Docker's documented merge rules and shows where each value came from.
+- **Preview with sbx env plan**: runs Docker's read-only `sbx env plan` (trusted workspaces only; asks first when the file declares host commands). Requires `sbx` on your PATH.
+- **Mark as Applied**: snapshots the file after you run `sbx env run`; later edits show as "on next run" (`env`) or "need recreate" (`kits`, `ports`, workspaces, `sandboxOptions`, `secrets`, `bindings`).
+
+validYML never runs lifecycle commands, resolves secrets, or creates or removes sandboxes.
+
 ## Installation
 
 1. Open Visual Studio Code
@@ -55,11 +86,14 @@ Or install from the [VS Code Marketplace](https://marketplace.visualstudio.com/i
 Access these commands through the Command Palette (Ctrl+Shift+P):
 - `ValidYML: Validate Current File` - Manually trigger validation
 - `ValidYML: Clean Current File` - Clean and format the current Kubernetes YAML file
+- `ValidYML SBX: Show Merged Environment`, `Preview with sbx env plan`, `Mark as Applied`, `Refresh` - SBX env file tools (also on each file in the SBX Environments view)
 
 Results appear in the Problems panel and as inline diagnostics.
 
 ### Settings
 - `validyml.enableAutoValidation` (default `true`): validate files as they are opened or edited. Reload the window after changing it.
+- `validyml.sbx.target` (`local` | `cloud` | `both`, default `local`): which Docker Sandboxes environment your env files are written for. `cloud` reports fields Docker rejects in cloud sandboxes as errors, `both` as warnings.
+- `validyml.sbx.includeUserDefaults` (default `false`): include `~/.sbxenv.yaml` in the SBX Environments view and merged previews.
 
 ## Examples
 
@@ -109,6 +143,7 @@ spec:
 ## Known Issues
 - Cleaning is Kubernetes-oriented; don't run it on Compose or MCP files
 - Some advanced Kubernetes CRDs are only checked for the basic required fields
+- Docker marks `sbx env` files as experimental; SBX rules follow Docker's docs as of November 2026 and only run for `schemaVersion: "1"`
 
 ## Release Notes
 See [CHANGELOG.md](CHANGELOG.md).

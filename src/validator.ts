@@ -9,6 +9,8 @@ import {
     ValidationIssue
 } from './common';
 import { isMcpConfig, validateMcpConfig } from './mcpValidator';
+import { isSbxEnvFileName, looksLikeSbxEnv, sbxRole } from './sbx/sbxFiles';
+import { SbxTarget, validateSbxEnv } from './sbx/sbxValidator';
 
 export type { ValidationIssue } from './common';
 
@@ -19,11 +21,25 @@ interface TextDocumentLike {
     fileName: string;
 }
 
-export async function validateFile(document: TextDocumentLike): Promise<ValidationIssue[]> {
-    return validateContent(document.getText(), document.fileName);
+export interface ValidateOptions {
+    // Which Docker Sandboxes environment SBX env files are checked for.
+    sbxTarget?: SbxTarget;
+    // Home directory used to recognise ~/.sbxenv.yaml (overridable in tests).
+    homeDir?: string;
 }
 
-export function validateContent(content: string, fileName: string): ValidationIssue[] {
+export async function validateFile(
+    document: TextDocumentLike,
+    options: ValidateOptions = {}
+): Promise<ValidationIssue[]> {
+    return validateContent(document.getText(), document.fileName, options);
+}
+
+export function validateContent(
+    content: string,
+    fileName: string,
+    options: ValidateOptions = {}
+): ValidationIssue[] {
     const issues: ValidationIssue[] = [];
     const lowerName = fileName.toLowerCase();
 
@@ -69,7 +85,15 @@ export function validateContent(content: string, fileName: string): ValidationIs
         // Detection is shape-first. Filename is only a hint for Compose,
         // covering modern default names (compose.yaml) the old
         // fileName.includes('docker-compose') check missed.
-        if (isMcpConfig(config)) {
+        // SBX env files are matched by name first, since layered override
+        // files may legitimately omit agent and schemaVersion.
+        if (isSbxEnvFileName(lowerName) || looksLikeSbxEnv(config)) {
+            validateSbxEnv(doc, config, issues, {
+                role: sbxRole(fileName, options.homeDir),
+                target: options.sbxTarget ?? 'local'
+            });
+            recognizedAny = true;
+        } else if (isMcpConfig(config)) {
             validateMcpConfig(doc, config, issues);
             recognizedAny = true;
         } else if (config.apiVersion !== undefined && config.kind !== undefined) {
@@ -84,7 +108,7 @@ export function validateContent(content: string, fileName: string): ValidationIs
     if (!recognizedAny && issues.length === 0) {
         issues.push({
             message:
-                'File type not recognized. Supported: Kubernetes manifests, Docker Compose files, and MCP server configs.',
+                'File type not recognized. Supported: Kubernetes manifests, Docker Compose files, MCP server configs, and Docker Sandboxes env files (sbxenv.yaml).',
             severity: 'info',
             position: { start: 0, end: content.length }
         });
