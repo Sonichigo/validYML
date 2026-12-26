@@ -6,9 +6,9 @@
 [![License](https://img.shields.io/github/license/Sonichigo/validYML)](./LICENSE)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 
-![validYML flagging problems in a Kubernetes manifest, an MCP config and an sbxenv.yaml](media/demo.gif)
+![validYML flagging problems in a Kubernetes manifest, an MCP config and an sbxenv.yaml in VS Code](media/demo.gif)
 
-*Illustrative demo rendered from validYML's real diagnostics for each file.*
+*Recorded in VS Code with the extension loaded: a Kubernetes Deployment, an MCP config and an `sbxenv.yaml`.*
 
 ## Overview
 ValidYML is a VS Code extension that validates Kubernetes manifests, Docker Compose files, MCP (Model Context Protocol) client configs, and Docker Sandboxes env files (`sbxenv.yaml`) as you edit them, and can clean up Kubernetes YAML in one command.
