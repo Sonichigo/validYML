@@ -15,6 +15,8 @@ All notable changes to the "validyml" extension are documented in this file.
 - **Preview with sbx env plan**: runs Docker's read-only plan in trusted workspaces, with a confirmation when the file declares host commands
 - **Mark as Applied** change tracking: edits since the snapshot are classified as "on next run" or "need recreate"
 - Settings `validyml.sbx.target` and `validyml.sbx.includeUserDefaults`
+- GitHub Actions CI (lint, build, Node tests on Node 20 and 22, VSIX packaging), `CONTRIBUTING.md`, README badges and a demo animation
+- Node tests for the Kubernetes, Compose and MCP validators
 - 22 Node tests for the SBX rules, merging and change tracking, including Docker's documented examples
 
 ### Changed
