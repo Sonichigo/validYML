@@ -35,6 +35,8 @@ const CLOUD_UNSUPPORTED_OPTIONS = [
 ];
 
 const LIFECYCLE_PHASES = ['initialize', 'postCreate', 'preRemove'];
+const SANDBOX_NAME = /^[A-Za-z0-9][A-Za-z0-9.-]+$/;
+const SANDBOX_NAME_PART = /^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?$/;
 const ARG_NAME = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 
 // Shell-style ${VAR} (not ${{ ... }}), which the reference says is not expanded.
@@ -103,6 +105,9 @@ export function validateSbxEnv(
         push(issues, doc, ['agent'], 'SBX002', "'agent' must be a non-empty string", 'error');
     }
 
+    checkName(doc, config, issues);
+    checkAdditionalWorkspaces(doc, config, issues, partial);
+
     const hostBlocks = checkSecrets(doc, config, issues, options);
     hostBlocks.push(...checkMcpServers(doc, config, issues));
     hostBlocks.push(...checkLifecycle(doc, config, issues));
@@ -114,6 +119,55 @@ export function validateSbxEnv(
     checkCloud(doc, config, issues, options.target);
     if (options.role === 'user-defaults') {
         checkUserDefaults(doc, config, issues);
+    }
+}
+
+// SBX007 — sandbox name. sbx treats an empty or null name as unset, and skips
+// names built from ${{ }} expressions here because they are only known at run time.
+function checkName(doc: yaml.Document.Parsed, config: Obj, issues: ValidationIssue[]): void {
+    const name = config.name;
+    if (name === undefined || name === null || name === '') {
+        return;
+    }
+    if (typeof name !== 'string' && typeof name !== 'number') {
+        push(issues, doc, ['name'], 'SBX007', "'name' must be a string", 'error');
+        return;
+    }
+    const text = String(name);
+    if (text.includes('${{')) {
+        return;
+    }
+    if (text.includes('_')) {
+        push(issues, doc, ['name'], 'SBX007', `Sandbox name '${text}' cannot contain underscores`, 'error');
+    } else if (!SANDBOX_NAME.test(text)) {
+        push(issues, doc, ['name'], 'SBX007',
+            `Sandbox name '${text}' must be at least 2 characters, start with a letter or digit, and use only letters, digits, '.' and '-'`,
+            'error');
+    } else if (!text.split('.').every(part => SANDBOX_NAME_PART.test(part))) {
+        push(issues, doc, ['name'], 'SBX007',
+            `Sandbox name '${text}': each dot-separated part must start and end with a letter or digit`,
+            'error');
+    }
+}
+
+// SBX008 — additionalWorkspaces needs a primary workspace to be additional to.
+// In override and user-default files the workspace may come from another layer.
+function checkAdditionalWorkspaces(
+    doc: yaml.Document.Parsed,
+    config: Obj,
+    issues: ValidationIssue[],
+    partial: boolean
+): void {
+    const extra = config.additionalWorkspaces;
+    if (!Array.isArray(extra) || extra.length === 0) {
+        return;
+    }
+    if (config.workspace === undefined || config.workspace === null) {
+        push(issues, doc, ['additionalWorkspaces'], 'SBX008',
+            partial
+                ? "'additionalWorkspaces' needs a 'workspace'. Fine if another layered file sets it"
+                : "'additionalWorkspaces' requires a 'workspace' to be additional to — sbx rejects this file",
+            partial ? 'info' : 'error');
     }
 }
 

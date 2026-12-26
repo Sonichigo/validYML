@@ -98,6 +98,30 @@ test('SBX002 agent required in the project file', () => {
 
 const base = 'schemaVersion: "1"\nagent: claude\n';
 
+test('SBX007 sandbox name matches what sbx accepts', () => {
+  const name = n => rule(run(base + 'name: ' + n + '\n'), 'SBX007');
+  for (const bad of ['a', '.ab', '-ab', '"a b"', 'a_b', 'ab-', 'a.-b', 'a..b']) {
+    assert.equal(name(bad).length, 1, bad);
+    assert.equal(name(bad)[0].severity, 'error', bad);
+  }
+  for (const ok of ['ab', 'a.b-c', '12', 'web-app', '"${{ env.args.n }}"', '""', 'null']) {
+    assert.equal(name(ok).length, 0, ok);
+  }
+  assert.equal(rule(run(base + 'name: [a]\n'), 'SBX007').length, 1);
+  assert.equal(rule(run('name: a\n', '/repo/local.sbxenv.yaml'), 'SBX007').length, 1, 'also checked in override files');
+});
+
+test('SBX008 additionalWorkspaces requires a workspace', () => {
+  const extra = 'additionalWorkspaces:\n  - path: ./lib\n';
+  const missing = rule(run(base + extra), 'SBX008');
+  assert.equal(missing.length, 1);
+  assert.equal(missing[0].severity, 'error');
+  assert.equal(rule(run(base + 'workspace: ./app\n' + extra), 'SBX008').length, 0);
+  assert.equal(rule(run(base + 'additionalWorkspaces: []\n'), 'SBX008').length, 0);
+  const layered = rule(run(extra, '/repo/local.sbxenv.yaml'), 'SBX008');
+  assert.equal(layered[0].severity, 'info', 'workspace may come from another layer');
+});
+
 test('SBX003 secret sources: exactly one of value, ref, command', () => {
   assert.equal(rule(run(base + 'secrets:\n  a:\n    ref: op://v/i\n    command: echo x\n'), 'SBX003').length, 1);
   assert.equal(rule(run(base + 'secrets:\n  a: {}\n'), 'SBX003').length, 1);
