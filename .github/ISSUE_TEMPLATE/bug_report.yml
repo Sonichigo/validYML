@@ -1,0 +1,84 @@
+name: Bug report
+description: Report a problem with validYML validation, diagnostics, hover, formatting or the extension host
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please include a minimal YAML example where possible, and remove secrets or private data before submitting.
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What happened, and what did you expect to happen instead?
+      placeholder: The extension reports an error for valid YAML, or does not report an error for invalid YAML.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal YAML reproduction
+      description: Paste the smallest YAML file or snippet that reproduces the problem. Use a fenced code block if formatting matters.
+      placeholder: |
+        ```yaml
+        key: value
+        ```
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the steps you took in VS Code, including any command or setting you used.
+      placeholder: |
+        1. Open the YAML file above.
+        2. Run the validYML validation command.
+        3. Observe the diagnostic or message.
+    validations:
+      required: true
+  - type: input
+    id: validyml-version
+    attributes:
+      label: validYML version
+      description: The installed extension version, for example from the Extensions view.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: vscode-version
+    attributes:
+      label: VS Code version
+      description: Your VS Code version and whether it is stable, Insiders, or a remote or web editor.
+      placeholder: 1.96.0 stable
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Remote or web
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Paste relevant output from the validYML output channel or Developer Tools console, or attach screenshots. Remove secrets first.
+      placeholder: Paste logs here, or write None.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues for a duplicate report.
+          required: true
+        - label: I removed secrets and private data from the YAML example and logs.
+          required: true
