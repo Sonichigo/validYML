@@ -20,6 +20,23 @@ const KNOWN_TRANSPORTS = new Set([
 // Commands that download-and-run a package at launch time.
 const EPHEMERAL_RUNNERS = new Set(['npx', 'uvx', 'pipx', 'bunx', 'dlx']);
 
+// Returns the package an ephemeral runner (npx, uvx, ...) would fetch when it
+// is not version-pinned; undefined when the command is not such a runner or
+// the package is pinned. Shared with the SBX env-file validator.
+export function findUnpinnedPackage(command: unknown, args: unknown): string | undefined {
+    if (typeof command !== 'string' || !EPHEMERAL_RUNNERS.has(command)) {
+        return undefined;
+    }
+    const list = Array.isArray(args) ? args : [];
+    const pkg = list.find((a): a is string => typeof a === 'string' && !a.startsWith('-'));
+    // Scoped packages (@org/pkg) contain a leading '@' that is not a
+    // version separator — strip it before checking for a pin.
+    if (pkg !== undefined && !pkg.slice(1).includes('@')) {
+        return pkg;
+    }
+    return undefined;
+}
+
 export function isMcpConfig(config: Record<string, unknown>): boolean {
     return (
         typeof config === 'object' &&
@@ -127,14 +144,9 @@ export function validateMcpConfig(
         }
 
         // Unpinned package execution — the agent runs whatever is latest at launch time.
-        if (hasCommand && EPHEMERAL_RUNNERS.has(server.command as string)) {
-            const args = Array.isArray(server.args) ? server.args : [];
-            const pkg = args.find(
-                (a): a is string => typeof a === 'string' && !a.startsWith('-')
-            );
-            // Scoped packages (@org/pkg) contain a leading '@' that is not a
-            // version separator — strip it before checking for a pin.
-            if (pkg !== undefined && !pkg.slice(1).includes('@')) {
+        if (hasCommand) {
+            const pkg = findUnpinnedPackage(server.command, server.args);
+            if (pkg !== undefined) {
                 issues.push(
                     createIssue(
                         doc,

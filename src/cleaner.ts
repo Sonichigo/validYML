@@ -43,7 +43,7 @@ export async function cleanK8sFile(content: string): Promise<string> {
         const documents = yaml.parseAllDocuments(content);
         const cleanedDocs = documents.map(doc => {
             const manifest = doc.toJSON();
-            if (!manifest) return '';
+            if (!manifest) {return '';}
 
             // Remove empty/null values
             const cleaned = removeEmptyValues(manifest);
@@ -96,7 +96,7 @@ function removeDefaultValues(manifest: any): void {
     // Remove default service ports
     if (manifest.kind === 'Service' && manifest.spec?.ports) {
         manifest.spec.ports = manifest.spec.ports.map((port: any) => {
-            if (port.protocol === 'TCP') delete port.protocol;
+            if (port.protocol === 'TCP') {delete port.protocol;}
             return port;
         });
     }

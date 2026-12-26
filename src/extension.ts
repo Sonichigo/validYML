@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { validateFile } from './validator';
 import { cleanK8sFile, isKubernetesManifest } from './cleaner';
 import { createDebouncer } from './debounce';
+import { activateSbx, readSbxTarget } from './sbx/sbxView';
 
 let diagnosticCollection: vscode.DiagnosticCollection;
 
@@ -18,6 +19,9 @@ export function activate(context: vscode.ExtensionContext) {
     
     context.subscriptions.push(validateCommand);
     context.subscriptions.push(cleanCommand);
+
+    // Docker Sandboxes env files: tree view, merged view, plan, change tracking
+    activateSbx(context);
 
     // Register event handlers
     if (vscode.workspace.getConfiguration('validyml').get('enableAutoValidation')) {
@@ -92,7 +96,7 @@ async function validateCurrentFile() {
 
 async function validateDocument(document: vscode.TextDocument) {
     try {
-        const issues = await validateFile(document);
+        const issues = await validateFile(document, { sbxTarget: readSbxTarget() });
         
         const diagnostics: vscode.Diagnostic[] = issues.map(issue => {
             const range = new vscode.Range(

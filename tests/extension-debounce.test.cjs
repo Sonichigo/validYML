@@ -6,10 +6,21 @@ const events = {};
 let calls = 0;
 let deletes = 0;
 const diagnosticCollection = { set() {}, delete() { deletes++; }, dispose() {} };
+const disposable = { dispose() {} };
 const vscode = {
   languages: { createDiagnosticCollection: () => diagnosticCollection },
-  commands: { registerCommand: () => ({ dispose() {} }) },
+  commands: { registerCommand: () => disposable, executeCommand: async () => undefined },
+  window: {
+    createOutputChannel: () => disposable,
+    registerTreeDataProvider: () => disposable,
+  },
+  EventEmitter: class { constructor() { this.event = () => disposable; } fire() {} },
   workspace: {
+    findFiles: async () => [],
+    textDocuments: [],
+    createFileSystemWatcher: () => ({ dispose() {}, onDidCreate: () => disposable, onDidChange: () => disposable, onDidDelete: () => disposable }),
+    onDidSaveTextDocument: () => disposable,
+    onDidChangeConfiguration: () => disposable,
     getConfiguration: () => ({ get: () => true }),
     onDidChangeTextDocument: callback => (events.change = callback, { dispose() {} }),
     onDidOpenTextDocument: callback => (events.open = callback, { dispose() {} }),

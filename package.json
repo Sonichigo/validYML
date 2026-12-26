@@ -1,8 +1,8 @@
 {
   "name": "validyml",
   "displayName": "validYML",
-  "description": "ValidYML VSCode Extension is a powerful tool designed to enhance your YAML development experience by providing real-time validation, best practice enforcement, and automatic cleanup of configuration files directly within Visual Studio Code.",
-  "version": "0.1.1",
+  "description": "ValidYML VSCode Extension validates Kubernetes manifests, Docker Compose files, MCP server configs and Docker Sandboxes env files (sbxenv.yaml) in real time, with best-practice and security checks and automatic cleanup.",
+  "version": "0.2.0",
   "engines": {
     "vscode": "^1.96.0"
   },
@@ -12,8 +12,13 @@
     "Programming Languages"
   ],
   "keywords": [
-    "chat",
-    "coding"
+    "yaml",
+    "kubernetes",
+    "docker-compose",
+    "mcp",
+    "docker-sandboxes",
+    "sbx",
+    "linter"
   ],
   "publisher": "Sonichigo",
   "icon": "media/logo.png",
@@ -82,6 +87,26 @@
           "type": "boolean",
           "default": true,
           "description": "Validate supported files automatically as they are opened or edited. Takes effect after reloading the window."
+        },
+        "validyml.sbx.target": {
+          "type": "string",
+          "enum": [
+            "local",
+            "cloud",
+            "both"
+          ],
+          "default": "local",
+          "enumDescriptions": [
+            "Check SBX env files for local sandboxes",
+            "Error on fields Docker rejects for cloud sandboxes",
+            "Warn on fields Docker rejects for cloud sandboxes"
+          ],
+          "description": "Which Docker Sandboxes environment your sbxenv.yaml files are written for."
+        },
+        "validyml.sbx.includeUserDefaults": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show ~/.sbxenv.yaml (SBX user defaults) in the SBX Environments view and include it in merged previews."
         }
       }
     },
@@ -93,8 +118,78 @@
       {
         "command": "validyml.cleanFile",
         "title": "ValidYML: Clean Current File"
+      },
+      {
+        "command": "validyml.sbx.refresh",
+        "title": "Refresh",
+        "category": "ValidYML SBX",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "validyml.sbx.showMerged",
+        "title": "Show Merged Environment",
+        "category": "ValidYML SBX",
+        "icon": "$(layers)"
+      },
+      {
+        "command": "validyml.sbx.runPlan",
+        "title": "Preview with sbx env plan",
+        "category": "ValidYML SBX",
+        "icon": "$(play)"
+      },
+      {
+        "command": "validyml.sbx.markApplied",
+        "title": "Mark as Applied",
+        "category": "ValidYML SBX",
+        "icon": "$(pass)"
+      },
+      {
+        "command": "validyml.sbx.openFinding",
+        "title": "Go to Finding",
+        "category": "ValidYML SBX"
       }
-    ]
+    ],
+    "views": {
+      "explorer": [
+        {
+          "id": "validymlSbxEnvironments",
+          "name": "SBX Environments",
+          "when": "validyml.sbx.hasFiles"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "validyml.sbx.refresh",
+          "when": "view == validymlSbxEnvironments",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "validyml.sbx.runPlan",
+          "when": "view == validymlSbxEnvironments && viewItem == sbxFile",
+          "group": "inline@1"
+        },
+        {
+          "command": "validyml.sbx.showMerged",
+          "when": "view == validymlSbxEnvironments && viewItem == sbxFile",
+          "group": "inline@2"
+        },
+        {
+          "command": "validyml.sbx.markApplied",
+          "when": "view == validymlSbxEnvironments && viewItem == sbxFile",
+          "group": "inline@3"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "validyml.sbx.openFinding",
+          "when": "false"
+        }
+      ]
+    }
   },
   "dependencies": {
     "yaml": "^2.3.1"
@@ -108,7 +203,7 @@
     "watch-tests": "tsc -p . -w --outDir out",
     "pretest": "npm run compile-tests && npm run compile && npm run lint",
     "lint": "eslint src",
-    "test": "node --test tests/debounce.test.cjs tests/extension-debounce.test.cjs tests/cleaner.test.cjs && vscode-test"
+    "test": "node --test tests/debounce.test.cjs tests/extension-debounce.test.cjs tests/cleaner.test.cjs tests/sbx.test.cjs && vscode-test"
   },
   "devDependencies": {
     "@types/vscode": "^1.96.0",
@@ -128,6 +223,15 @@
     "onLanguage:yaml",
     "onLanguage:dockercompose",
     "onLanguage:json",
-    "onLanguage:jsonc"
-  ]
+    "onLanguage:jsonc",
+    "workspaceContains:**/sbxenv.yaml",
+    "workspaceContains:**/*.sbxenv.yaml",
+    "workspaceContains:**/.sbxenv.yaml"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Validation works everywhere. Running `sbx env plan` requires a trusted workspace."
+    }
+  }
 }
