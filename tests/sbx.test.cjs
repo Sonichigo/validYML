@@ -246,10 +246,13 @@ test('SBX030 cloud target', () => {
   assert.equal(rule(run(content, undefined, { sbxTarget: 'both' }), 'SBX030').length, 3);
 });
 
-test('SBX030 flags local-only mounts and sandboxOptions.fuse', () => {
-  const content = base + 'mounts:\n  /home/agent/history: ./history\nsandboxOptions:\n  fuse: false\n';
-  assert.equal(rule(run(content), 'SBX030').length, 0);
-  assert.equal(rule(run(content, undefined, { sbxTarget: 'cloud' }), 'SBX030').length, 2);
+test('SBX030 flags local-only mounts and fuse, ignoring values sbx --cloud accepts', () => {
+  const cloud = { sbxTarget: 'cloud' };
+  const bad = base + 'mounts:\n  /home/agent/history: ./history\nsandboxOptions:\n  fuse: true\n';
+  assert.equal(rule(run(bad), 'SBX030').length, 0);
+  assert.equal(rule(run(bad, undefined, cloud), 'SBX030').length, 2);
+  const empty = base + 'ports: []\nsandboxOptions:\n  fuse: false\n  gpu: false\n  template: ""\n';
+  assert.equal(rule(run(empty, undefined, cloud), 'SBX030').length, 0);
 });
 
 test('SBX031 user defaults restrictions', () => {

@@ -350,6 +350,18 @@ function checkInterpolation(doc: yaml.Document.Parsed, node: unknown, path: Path
     }
 }
 
+// A cloud-unsupported field only counts when it is set to a non-empty value:
+// sbx --cloud accepts `gpu: false`, `ports: []` and `template: ""`.
+function isSet(value: unknown): boolean {
+    if (value === undefined || value === null || value === false || value === '') {
+        return false;
+    }
+    if (Array.isArray(value)) {
+        return value.length > 0;
+    }
+    return !isObj(value) || Object.keys(value).length > 0;
+}
+
 // SBX030 — fields Docker rejects for cloud sandboxes.
 function checkCloud(doc: yaml.Document.Parsed, config: Obj, issues: ValidationIssue[], target: SbxTarget): void {
     if (target === 'local') {
@@ -357,16 +369,16 @@ function checkCloud(doc: yaml.Document.Parsed, config: Obj, issues: ValidationIs
     }
     const severity: Severity = target === 'cloud' ? 'error' : 'warning';
     for (const key of CLOUD_UNSUPPORTED_TOP) {
-        if (config[key] !== undefined) {
+        if (isSet(config[key])) {
             push(issues, doc, [key], 'SBX030', `'${key}' is not supported in cloud sandboxes and will be rejected`, severity);
         }
     }
-    if (isObj(config.mcp) && config.mcp.servers !== undefined) {
+    if (isObj(config.mcp) && isSet(config.mcp.servers)) {
         push(issues, doc, ['mcp', 'servers'], 'SBX030', "'mcp.servers' is not supported in cloud sandboxes and will be rejected", severity);
     }
     if (isObj(config.sandboxOptions)) {
         for (const key of CLOUD_UNSUPPORTED_OPTIONS) {
-            if (config.sandboxOptions[key] !== undefined) {
+            if (isSet(config.sandboxOptions[key])) {
                 push(issues, doc, ['sandboxOptions', key], 'SBX030',
                     `'sandboxOptions.${key}' is not supported in cloud sandboxes and will be rejected`, severity);
             }
