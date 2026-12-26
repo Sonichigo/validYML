@@ -2,7 +2,7 @@
 
 All notable changes to the "validyml" extension are documented in this file.
 
-## [0.2.0] - 2026-11-20
+## [0.2.0] - 2026-12-25
 
 ### Added
 - **Docker Sandboxes (SBX) env file support** for `sbxenv.yaml`, `.sbxenv.yaml`, `*.sbxenv.yaml` overrides and `~/.sbxenv.yaml` user defaults, detected by name or by shape (`schemaVersion` + `agent`):
