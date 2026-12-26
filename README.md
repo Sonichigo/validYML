@@ -1,5 +1,15 @@
 # ValidYML VSCode Extension
 
+[![CI](https://github.com/Sonichigo/validYML/actions/workflows/ci.yml/badge.svg)](https://github.com/Sonichigo/validYML/actions/workflows/ci.yml)
+[![Marketplace version](https://img.shields.io/visual-studio-marketplace/v/Sonichigo.validyml)](https://marketplace.visualstudio.com/items?itemName=Sonichigo.validyml)
+[![Installs](https://img.shields.io/visual-studio-marketplace/i/Sonichigo.validyml)](https://marketplace.visualstudio.com/items?itemName=Sonichigo.validyml)
+[![License](https://img.shields.io/github/license/Sonichigo/validYML)](./LICENSE)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
+
+![validYML flagging problems in a Kubernetes manifest, an MCP config and an sbxenv.yaml](media/demo.gif)
+
+*Illustrative demo rendered from validYML's real diagnostics for each file.*
+
 ## Overview
 ValidYML is a VS Code extension that validates Kubernetes manifests, Docker Compose files, MCP (Model Context Protocol) client configs, and Docker Sandboxes env files (`sbxenv.yaml`) as you edit them, and can clean up Kubernetes YAML in one command.
 
@@ -151,6 +161,8 @@ spec:
 See [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, project layout and beginner-friendly issues.
+
 1. Fork the repository
 2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
 3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
