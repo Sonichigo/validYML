@@ -88,6 +88,22 @@ test('MCP: pinned packages and ${VAR} references are clean', () => {
   assert.deepEqual(messages(JSON.stringify(config), 'mcp.json'), []);
 });
 
+test('MCP: credentials embedded in a server url are flagged without echoing them', () => {
+  const config = {
+    mcpServers: {
+      a: { url: 'https://demoUser:demoPass123@x.test/mcp' },
+      b: { url: 'https://x.test/mcp' },
+      c: { url: '${MCP_URL}' }
+    }
+  };
+  const issues = validateContent(JSON.stringify(config), '.mcp.json');
+  const hits = issues.filter(i => i.message.includes('credentials embedded'));
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].severity, 'error');
+  assert.ok(hits[0].message.includes("Server 'a'"));
+  assert.ok(!issues.some(i => i.message.includes('demoPass123') || i.message.includes('demoUser')));
+});
+
 test('invalid YAML is reported as an error', () => {
   const issues = validateContent('a: [\n', 'x.yaml');
   assert.equal(issues.length, 1);

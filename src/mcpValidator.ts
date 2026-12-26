@@ -169,5 +169,26 @@ export function validateMcpConfig(
                 )
             );
         }
+
+        // Credentials embedded in the URL (https://user:pass@host). URLs with
+        // ${VAR} placeholders may not parse; those are skipped.
+        if (hasUrl) {
+            let parsed: URL | undefined;
+            try {
+                parsed = new URL(server.url as string);
+            } catch {
+                parsed = undefined;
+            }
+            if (parsed && (parsed.username !== '' || parsed.password !== '')) {
+                issues.push(
+                    createIssue(
+                        doc,
+                        [...basePath, 'url'],
+                        `Server '${name}' has credentials embedded in its url — move them to an environment variable or header instead`,
+                        'error'
+                    )
+                );
+            }
+        }
     }
 }
