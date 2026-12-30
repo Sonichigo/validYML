@@ -70,6 +70,7 @@ ValidYML is a VS Code extension that validates Kubernetes manifests, Docker Comp
 | SBX010 | Real-looking tokens in `env` or `secrets.value`; literal secret values in committed files | Error / Warning |
 | SBX011 | `sandboxOptions.writableEnvFiles: true` (Error when the file also runs host commands) | Warning / Error |
 | SBX012 | Blocks that run on your machine: `lifecycle`, `secrets.command`, MCP `command` servers | Info |
+| SBX013 | Unknown `sandboxOptions` key, or `cpus` that is not an integer (a `${{ env.args.NAME }}` expression is allowed) | Error |
 | SBX020 | Kits not pinned to a version tag or digest | Warning |
 | SBX021 | Shell-style `${VAR}` (not expanded by sbx) and unsupported `${{ }}` expressions | Info / Warning |
 | SBX030 | Fields Docker rejects for cloud sandboxes (see `validyml.sbx.target`) | Error / Warning |
