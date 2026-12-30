@@ -122,6 +122,16 @@ test('SBX008 additionalWorkspaces requires a workspace', () => {
   assert.equal(layered[0].severity, 'info', 'workspace may come from another layer');
 });
 
+test('SBX009 unknown top-level fields', () => {
+  const typo = rule(run(base + 'envv:\n  A: b\n'), 'SBX009');
+  assert.equal(typo.length, 1);
+  assert.equal(typo[0].severity, 'error');
+  assert.match(typo[0].message, /Did you mean 'env'\?/);
+  assert.equal(rule(run(base + 'frobnicate: 1\n'), 'SBX009')[0].message.includes('Did you mean'), false);
+  assert.equal(rule(run('foo: 1\n', '/repo/local.sbxenv.yaml'), 'SBX009').length, 1, 'also checked in override files');
+  assert.equal(rule(run(base + 'env:\n  A: b\nworkspace: ./app\n'), 'SBX009').length, 0);
+});
+
 test('SBX003 secret sources: exactly one of value, ref, command', () => {
   assert.equal(rule(run(base + 'secrets:\n  a:\n    ref: op://v/i\n    command: echo x\n'), 'SBX003').length, 1);
   assert.equal(rule(run(base + 'secrets:\n  a: {}\n'), 'SBX003').length, 1);
