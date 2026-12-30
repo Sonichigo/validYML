@@ -44,6 +44,7 @@ ValidYML is a VS Code extension that validates Kubernetes manifests, Docker Comp
   - Hardcoded secrets in `env` (`${VAR}` references are fine)
   - Unpinned `npx` / `uvx` / `pipx` packages
   - Remote servers over plain `http://`
+  - Credentials embedded in a server `url` (`https://user:pass@host`)
 
 ### 4. Kubernetes YAML Cleaning
 - Removes null and empty values
