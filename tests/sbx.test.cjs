@@ -215,6 +215,19 @@ test('SBX010 tokens in env and secret values', () => {
   assert.equal(content.slice(gh.position.start, gh.position.end), 'ghp_abcdefghijklmnopqrstuvwx1234567890');
 });
 
+test('SBX013 sandboxOptions keys and cpus type', () => {
+  const unknown = rule(run(base + 'sandboxOptions:\n  memry: 4g\n'), 'SBX013');
+  assert.equal(unknown.length, 1);
+  assert.equal(unknown[0].severity, 'error');
+  const cpus = rule(run(base + 'sandboxOptions:\n  cpus: abc\n'), 'SBX013');
+  assert.equal(cpus.length, 1);
+  assert.equal(cpus[0].severity, 'error');
+  assert.equal(rule(run(base + 'sandboxOptions:\n  cpus: 4\n'), 'SBX013').length, 0);
+  assert.equal(rule(run(base + 'args:\n  cpus: {}\nsandboxOptions:\n  cpus: ${{ env.args.cpus }}\n'), 'SBX013').length, 0);
+  const all = 'sandboxOptions:\n  template: t\n  memory: 4g\n  cpus: 2\n  pullPolicy: always\n  profile: p\n  skills: []\n  display: true\n  fuse: true\n  gpu: true\n  usb: true\n  writableEnvFiles: false\n';
+  assert.equal(rule(run(base + all), 'SBX013').length, 0);
+});
+
 test('SBX011 writableEnvFiles escalates when host commands exist', () => {
   const writable = 'sandboxOptions:\n  writableEnvFiles: true\n';
   assert.equal(rule(run(base + writable), 'SBX011')[0].severity, 'warning');

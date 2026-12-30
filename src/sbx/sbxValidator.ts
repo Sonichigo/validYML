@@ -39,6 +39,10 @@ const TOP_LEVEL_FIELDS = [
     'additionalWorkspaces', 'mounts', 'env', 'sandboxOptions', 'secrets', 'bindings',
     'registries', 'mcp', 'ports', 'lifecycle'
 ];
+const SANDBOX_OPTIONS = [
+    'template', 'memory', 'cpus', 'pullPolicy', 'profile', 'skills', 'display', 'fuse', 'gpu', 'usb', 'writableEnvFiles'
+];
+const ARGS_EXPRESSION = /^\s*\$\{\{\s*env\.args\.[A-Za-z_][A-Za-z0-9_-]*\s*\}\}\s*$/;
 
 const LIFECYCLE_PHASES = ['initialize', 'postCreate', 'preRemove'];
 const SANDBOX_NAME = /^[A-Za-z0-9][A-Za-z0-9.-]+$/;
@@ -120,6 +124,7 @@ export function validateSbxEnv(
     hostBlocks.push(...checkLifecycle(doc, config, issues));
     checkArgs(doc, config, issues);
     checkEnv(doc, config, issues);
+    checkSandboxOptions(doc, config, issues);
     checkWritableEnvFiles(doc, config, issues, hostBlocks.length > 0);
     checkKits(doc, config, issues);
     checkInterpolation(doc, doc.contents, [], issues);
@@ -383,6 +388,29 @@ function checkEnv(doc: yaml.Document.Parsed, config: Obj, issues: ValidationIssu
                 'error');
         }
     }
+}
+
+// SBX013 — sandboxOptions keys and the type of cpus. sbx rejects unknown keys
+// and a non-integer cpus; a ${{ env.args.NAME }} expression is resolved later.
+function checkSandboxOptions(doc: yaml.Document.Parsed, config: Obj, issues: ValidationIssue[]): void {
+    const opts = config.sandboxOptions;
+    if (!isObj(opts)) {
+        return;
+    }
+    for (const key of Object.keys(opts)) {
+        if (!SANDBOX_OPTIONS.includes(key)) {
+            push(issues, doc, ['sandboxOptions', key], 'SBX013',
+                `Unknown sandboxOptions field '${key}' — sbx rejects it. Valid fields: ${SANDBOX_OPTIONS.join(', ')}`,
+                'error');
+        }
+    }
+    const cpus = opts.cpus;
+    if (cpus === undefined || cpus === null || Number.isInteger(cpus)
+        || (typeof cpus === 'string' && ARGS_EXPRESSION.test(cpus))) {
+        return;
+    }
+    push(issues, doc, ['sandboxOptions', 'cpus'], 'SBX013',
+        "'sandboxOptions.cpus' must be an integer (or a ${{ env.args.NAME }} expression)", 'error');
 }
 
 // SBX011 — writableEnvFiles, escalated when host commands are declared.

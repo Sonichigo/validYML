@@ -1,0 +1,64 @@
+name: Feature request
+description: Suggest a new validYML feature, diagnostic, command or editor behaviour
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting a feature. Please describe the YAML workflow it would help with, and include an example where possible.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do with YAML in VS Code, and where does validYML fall short today?
+      placeholder: When editing large YAML files, I need a way to...
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the feature, diagnostic, command, setting or editor behaviour you would like.
+      placeholder: Add a diagnostic or command that...
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: YAML example
+      description: Paste a minimal YAML example that shows the desired behaviour. Remove secrets or private data first.
+      placeholder: |
+        ```yaml
+        key: value
+        ```
+      render: yaml
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Describe any workaround, other extension, or setting you have tried.
+      placeholder: I currently work around this by...
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Validation and diagnostics
+        - Hover and documentation
+        - Formatting
+        - Commands and settings
+        - Syntax highlighting
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues for a duplicate request.
+          required: true
+        - label: I removed secrets and private data from any YAML example.
+          required: true
