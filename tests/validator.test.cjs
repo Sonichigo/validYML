@@ -30,6 +30,15 @@ test('Kubernetes: a well-formed Pod produces no issues', () => {
   assert.deepEqual(messages(pod, 'pod.yaml'), []);
 });
 
+test('Kubernetes: warns on runAsUser 0 and allowPrivilegeEscalation true, incl. init containers', () => {
+  const pod = (ctx) => 'apiVersion: v1\nkind: Pod\nmetadata:\n  name: p\nspec:\n  initContainers:\n    - name: i\n      image: nginx:1.27\n      resources:\n        limits: { cpu: "1" }\n      securityContext:\n' + ctx +
+    '  containers:\n    - name: a\n      image: nginx:1.27\n      resources:\n        limits: { cpu: "1" }\n      securityContext:\n' + ctx;
+  const bad = validateContent(pod('        runAsUser: 0\n        allowPrivilegeEscalation: true\n'), 'pod.yaml').filter(i => i.severity === 'warning');
+  assert.equal(bad.filter(i => i.message.includes('runAsUser: 0')).length, 2);
+  assert.equal(bad.filter(i => i.message.includes('allows privilege escalation')).length, 2);
+  assert.deepEqual(messages(pod('        runAsUser: 1000\n        allowPrivilegeEscalation: false\n'), 'pod.yaml'), []);
+});
+
 test('Kubernetes: digest-pinned images are accepted', () => {
   const content = deployment('        - name: a\n          image: nginx@sha256:' + 'a'.repeat(64) + '\n');
   assert.ok(!has(messages(content, 'd.yaml'), 'untagged'));

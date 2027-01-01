@@ -2,6 +2,11 @@
 
 All notable changes to the "validyml" extension are documented in this file.
 
+## [Unreleased]
+
+### Added
+- Kubernetes: warn on `runAsUser: 0` and `allowPrivilegeEscalation: true` in containers and init containers
+
 ## [0.2.0] - 2026-12-25
 
 ### Added

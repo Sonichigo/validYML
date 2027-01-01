@@ -23,6 +23,7 @@ ValidYML is a VS Code extension that validates Kubernetes manifests, Docker Comp
   - Untagged or `:latest` images (digest-pinned `@sha256:` images are accepted)
   - Missing `resources.limits`
   - `privileged` containers (error)
+  - `runAsUser: 0` and `allowPrivilegeEscalation: true` (warning)
   - Missing `readinessProbe` on Deployments and StatefulSets
 
 ### 2. Docker Compose Validation
