@@ -2,7 +2,7 @@
   "name": "validyml",
   "displayName": "validYML",
   "description": "ValidYML VSCode Extension validates Kubernetes manifests, Docker Compose files, MCP server configs and Docker Sandboxes env files (sbxenv.yaml) in real time, with best-practice and security checks and automatic cleanup.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "engines": {
     "vscode": "^1.96.0"
   },
